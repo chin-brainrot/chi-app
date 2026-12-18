@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>中文科功課</title>
+  <meta name="description" content="香港中學中文科手機工具：交功課、寫作計時、實用文格式速查、文言十二篇 MC">
+  <meta name="theme-color" content="#1b6b52" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#121815" media="(prefers-color-scheme: dark)">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="中文科功課">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="icons/icon.svg">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon-180.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="top-bar">
+      <div class="top-bar-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">中</span>
+          <h1 class="brand-title">中文科功課</h1>
+        </div>
+        <div class="top-badges">
+          <span id="demo-mode-badge" class="badge badge-warn hidden">示範模式</span>
+          <span id="offline-badge" class="badge badge-muted hidden">離線</span>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-content" id="main-content">
+      <!-- ==================== 分頁 1：交功課 ==================== -->
+      <section id="tab-submit" class="tab-panel active" role="tabpanel" aria-labelledby="nav-submit">
+        <!-- 頂部十二篇捷徑橫幅 -->
+        <a id="classical-banner-link" class="shortcut-banner" href="https://chin-brainrot.github.io/quiz/" target="_blank" rel="noopener noreferrer">
+          <div class="shortcut-banner-text">
+            <span class="shortcut-kicker">一鍵前往</span>
+            <strong class="shortcut-title">文言十二篇 MC 操練</strong>
+          </div>
+          <span class="shortcut-arrow" aria-hidden="true">前往 →</span>
+        </a>
+
+        <!-- 交卷成功收據（提交成功後顯示） -->
+        <section id="receipt-card" class="card receipt-card hidden" aria-live="polite">
+          <div class="receipt-header">
+            <div class="receipt-icon" aria-hidden="true">✓</div>
+            <div>
+              <h2 class="receipt-heading">功課已成功提交</h2>
+              <p class="receipt-sub">批改完成後將發送至你登記的電郵</p>
+            </div>
+          </div>
+          <dl class="receipt-details" id="receipt-details"></dl>
+          <p class="receipt-note" id="receipt-extra-note"></p>
+          <div class="btn-row">
+            <button type="button" id="btn-submit-another" class="btn btn-primary btn-block">查看另一份功課</button>
+          </div>
+        </section>
+
+        <!-- 學生個人資料 -->
+        <section class="card" id="profile-card">
+          <div class="card-header">
+            <h2 class="card-title">學生資料</h2>
+            <button type="button" id="btn-edit-profile" class="btn-link hidden">修改</button>
+          </div>
+
+          <div id="profile-summary" class="profile-summary hidden">
+            <div class="profile-summary-main" id="profile-summary-main"></div>
+            <div class="profile-summary-email" id="profile-summary-email"></div>
+          </div>
+
+          <form id="profile-form" class="form-grid" novalidate>
+            <div class="form-row-2">
+              <div class="field">
+                <label for="input-class">班別</label>
+                <select id="input-class" name="className" required></select>
+              </div>
+              <div class="field">
+                <label for="input-seat">學號</label>
+                <input id="input-seat" name="seatNumber" type="number" inputmode="numeric" min="1" max="45" placeholder="例如：5" required>
+              </div>
+            </div>
+            <div class="field">
+              <label for="input-name">姓名</label>
+              <input id="input-name" name="studentName" type="text" autocomplete="name" maxlength="30" placeholder="請輸入與點名紙相同的中文姓名" required>
+            </div>
+            <div class="field">
+              <label for="input-email">電郵地址</label>
+              <input id="input-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="用於接收批改後的功課" required>
+            </div>
+            <div class="field hidden" id="field-email-confirm">
+              <label for="input-email-confirm">再次確認新電郵地址</label>
+              <input id="input-email-confirm" name="emailConfirm" type="email" autocomplete="off" inputmode="email" placeholder="請重新輸入一次以防打錯">
+            </div>
+            <p id="profile-error" class="inline-alert inline-alert-error hidden" role="alert"></p>
+            <div class="btn-row">
+              <button type="submit" id="btn-save-profile" class="btn btn-primary">儲存個人資料</button>
+              <button type="button" id="btn-cancel-profile" class="btn btn-secondary hidden">取消</button>
+            </div>
+            <p class="field-hint">資料只會儲存在你的手機瀏覽器，下次開啟會自動帶入，無須重填。</p>
+          </form>
+        </section>
+
+        <!-- 功課選擇 -->
+        <section class="card" id="assignment-card">
+          <div class="card-header">
+            <h2 class="card-title">選擇功課</h2>
+            <button type="button" id="btn-reload-assignments" class="btn-link">重新載入</button>
+          </div>
+
+          <div id="assignment-banner" class="inline-alert hidden" role="status"></div>
+
+          <div class="field">
+            <label for="assignment-select" class="sr-only">功課清單</label>
+            <select id="assignment-select">
+              <option value="">正在載入功課清單…</option>
+            </select>
+          </div>
+
+          <div id="assignment-meta" class="assignment-meta hidden">
+            <div class="meta-pills" id="assignment-pills"></div>
+            <div class="meta-deadline" id="assignment-deadline"></div>
+            <div class="meta-countdown" id="assignment-countdown"></div>
+            <p class="meta-note hidden" id="assignment-note"></p>
+          </div>
+
+          <div id="reading-hint" class="inline-alert inline-alert-info hidden">
+            <strong>卷一閱讀拍攝提示：</strong>請確保每頁<strong>題號與答案清晰完整</strong>，如有多頁請依頁序排列，塗改處建議清楚劃掉重寫。
+          </div>
+        </section>
+
+        <!-- 拍照與上載 -->
+        <section class="card" id="capture-card">
+          <div class="card-header">
+            <h2 class="card-title">加入功課檔案</h2>
+            <span class="card-subtitle">相片或 PDF 二選一</span>
+          </div>
+
+          <div id="draft-banner" class="inline-alert inline-alert-info hidden">
+            <span id="draft-banner-text"></span>
+            <button type="button" id="btn-clear-draft" class="btn-link-inline">清除草稿</button>
+          </div>
+
+          <div class="capture-actions">
+            <button type="button" id="btn-native-camera" class="btn btn-primary capture-btn-main">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <span>拍照</span>
+            </button>
+            <button type="button" id="btn-frame-camera" class="btn btn-secondary">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7V4h3M20 7V4h-3M4 17v3h3M20 17v3h-3"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>
+              <span>對齊框模式</span>
+            </button>
+            <button type="button" id="btn-pick-gallery" class="btn btn-secondary">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>
+              <span>相簿選取</span>
+            </button>
+            <button type="button" id="btn-pick-pdf" class="btn btn-secondary">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="16" y2="17"/></svg>
+              <span>選擇 PDF</span>
+            </button>
+          </div>
+          <p class="field-hint">建議用「拍照」（對焦最清晰）；若需對齊框輔助，可改按「對齊框模式」。</p>
+
+          <!-- 隱藏檔案輸入 -->
+          <input id="input-native-camera" type="file" accept="image/*" capture="environment" class="sr-only">
+          <input id="input-gallery" type="file" accept="image/*" multiple class="sr-only">
+          <input id="input-pdf" type="file" accept="application/pdf,.pdf" class="sr-only">
+
+          <!-- 圖片處理中提示 -->
+          <div id="processing-indicator" class="inline-alert inline-alert-info hidden" role="status">
+            <span class="spinner" aria-hidden="true"></span>
+            <span id="processing-text">正在處理相片…</span>
+          </div>
+
+          <!-- 相片模式預覽區 -->
+          <div id="photos-area" class="photos-area hidden">
+            <div class="filter-bar">
+              <span class="filter-label">掃描模式</span>
+              <div class="segmented" role="group" aria-label="掃描濾鏡">
+                <button type="button" id="filter-scan" class="seg-btn active" data-filter="scan">清晰掃描（建議）</button>
+                <button type="button" id="filter-color" class="seg-btn" data-filter="color">彩色原圖</button>
+              </div>
+            </div>
+            <p id="filter-hint" class="field-hint"></p>
+
+            <div id="size-summary" class="size-summary"></div>
+
+            <div id="pages-grid" class="pages-grid"></div>
+
+            <div class="btn-row add-next-row">
+              <button type="button" id="btn-add-next-page" class="btn btn-outline btn-block">＋ 新增下一頁</button>
+            </div>
+          </div>
+
+          <!-- 現有 PDF 模式預覽區 -->
+          <div id="pdf-area" class="pdf-area hidden">
+            <div class="pdf-card">
+              <div class="pdf-card-icon" aria-hidden="true">PDF</div>
+              <div class="pdf-card-info">
+                <div class="pdf-card-name" id="pdf-file-name"></div>
+                <div class="pdf-card-meta" id="pdf-file-meta"></div>
+              </div>
+              <button type="button" id="btn-remove-pdf" class="btn btn-danger-ghost btn-sm">移除</button>
+            </div>
+            <p class="field-hint">已選擇現成 PDF，提交時將直接上傳，不會重新壓縮。</p>
+          </div>
+        </section>
+
+        <!-- 提交按鈕區 -->
+        <section class="submit-section" id="submit-section">
+          <div id="submit-error" class="inline-alert inline-alert-error hidden" role="alert"></div>
+          <button type="button" id="btn-submit" class="btn btn-primary btn-lg btn-block" disabled>提交功課</button>
+          <p id="submit-status" class="submit-status hidden" aria-live="polite"></p>
+        </section>
+
+        <!-- 我的交卷紀錄（純本機） -->
+        <details class="card accordion-card" id="receipts-history-details">
+          <summary class="accordion-summary">
+            <span>我的交卷紀錄</span>
+            <span class="badge badge-muted" id="receipts-count">0</span>
+          </summary>
+          <div class="accordion-body">
+            <p class="field-hint">紀錄只儲存在你的手機，方便隨時向老師出示（最多保留最近 50 筆）。</p>
+            <div id="receipts-list" class="receipts-list"></div>
+          </div>
+        </details>
+      </section>
+
+      <!-- ==================== 分頁 2：寫作計時 ==================== -->
+      <section id="tab-timer" class="tab-panel" role="tabpanel" aria-labelledby="nav-timer" hidden>
+        <section class="card timer-card" id="timer-card">
+          <div class="timer-top">
+            <span id="timer-status-badge" class="badge badge-muted">準備開始</span>
+            <button type="button" id="btn-timer-mute" class="btn-icon-text" aria-pressed="false" title="切換提示音">
+              <span id="timer-mute-label">提示音：開</span>
+            </button>
+          </div>
+
+          <div class="timer-display-wrap">
+            <div id="timer-display" class="timer-display" role="timer" aria-live="off">45:00</div>
+            <div id="timer-label-sub" class="timer-label-sub">實用寫作（45 分鐘）</div>
+          </div>
+
+          <div id="timer-warning" class="inline-alert inline-alert-warn hidden" role="status">
+            最後 10 分鐘：請檢查字數、格式及錯別字
+          </div>
+
+          <div id="timer-done-box" class="timer-done-box hidden" role="status">
+            <p class="timer-done-text">時間到！請停筆並整理答卷。</p>
+            <button type="button" id="btn-timer-go-submit" class="btn btn-primary btn-lg btn-block">立即拍照交卷</button>
+          </div>
+
+          <div class="timer-controls">
+            <button type="button" id="btn-timer-toggle" class="btn btn-primary btn-lg">開始</button>
+            <button type="button" id="btn-timer-reset" class="btn btn-secondary btn-lg">重設</button>
+          </div>
+
+          <div class="timer-extra-controls">
+            <button type="button" id="btn-timer-fullscreen" class="btn btn-outline btn-block">全螢幕專注模式（可投影）</button>
+          </div>
+
+          <p id="timer-wakelock-note" class="field-hint timer-wakelock-note"></p>
+        </section>
+
+        <section class="card">
+          <h2 class="card-title">常用時長</h2>
+          <div id="timer-presets" class="preset-grid"></div>
+
+          <div class="custom-timer-row">
+            <div class="field custom-timer-field">
+              <label for="input-custom-minutes">自訂分鐘（1–180）</label>
+              <input id="input-custom-minutes" type="number" inputmode="numeric" min="1" max="180" value="45">
+            </div>
+            <button type="button" id="btn-apply-custom-timer" class="btn btn-secondary">設定</button>
+          </div>
+          <p class="field-hint">計時以真實時間戳記計算，即使鎖屏或切換 App，返回後時間依然準確。</p>
+        </section>
+      </section>
+
+      <!-- ==================== 分頁 3：格式速查 ==================== -->
+      <section id="tab-formats" class="tab-panel" role="tabpanel" aria-labelledby="nav-formats" hidden>
+        <section class="card">
+          <h2 class="card-title">實用文格式速查</h2>
+          <div class="field">
+            <label for="format-search" class="sr-only">搜尋文類或關鍵字</label>
+            <input id="format-search" type="search" placeholder="搜尋文類或關鍵字（例如：演講、投訴、祝頌語）">
+          </div>
+          <div id="format-categories" class="chip-row" role="group" aria-label="文類篩選"></div>
+        </section>
+
+        <div id="formats-list" class="formats-list"></div>
+      </section>
+
+      <!-- ==================== 分頁 4：十二篇 MC ==================== -->
+      <section id="tab-classical" class="tab-panel" role="tabpanel" aria-labelledby="nav-classical" hidden>
+        <section class="card classical-card">
+          <div class="classical-emblem" aria-hidden="true">文</div>
+          <h2 class="classical-title">文言十二篇 MC 操練</h2>
+          <p class="classical-desc">前往老師的指定文言經典選擇題練習網站，溫習篇目字詞、語譯及內容主旨。</p>
+          <a id="classical-main-link" class="btn btn-primary btn-lg btn-block" href="https://chin-brainrot.github.io/quiz/" target="_blank" rel="noopener noreferrer">開始練習 →</a>
+          <p class="classical-note">將以新分頁開啟。完成練習後隨時切回本頁面交功課。</p>
+        </section>
+      </section>
+
+      <!-- 頁尾版本號與安全更新 -->
+      <footer class="app-footer">
+        <span id="footer-version">版本 v1.0.0</span>
+        <span id="footer-sw-status" class="footer-sw-status hidden"></span>
+        <span class="footer-dot" aria-hidden="true">·</span>
+        <button type="button" id="btn-check-update" class="btn-footer-link">檢查更新</button>
+      </footer>
+    </main>
+
+    <!-- 新版本提示橫條 -->
+    <div id="update-banner" class="floating-banner hidden" role="status">
+      <span>已偵測到新版本，點擊立即更新</span>
+      <button type="button" id="btn-apply-update" class="btn btn-sm btn-light">立即更新</button>
+    </div>
+
+    <!-- 加至主畫面提示 -->
+    <div id="a2hs-banner" class="floating-banner floating-banner-soft hidden" role="region" aria-label="加至主畫面提示">
+      <div class="a2hs-content" id="a2hs-content"></div>
+      <div class="a2hs-actions">
+        <button type="button" id="btn-a2hs-install" class="btn btn-sm btn-primary hidden">加入</button>
+        <button type="button" id="btn-a2hs-dismiss" class="btn-icon-close" aria-label="關閉提示">✕</button>
+      </div>
+    </div>
+
+    <!-- 底部導航欄（4 個固定分頁） -->
+    <nav class="bottom-nav" role="tablist" aria-label="主導航">
+      <button type="button" id="nav-submit" class="nav-item active" role="tab" aria-selected="true" aria-controls="tab-submit" data-tab="submit">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span>交功課</span>
+      </button>
+      <button type="button" id="nav-timer" class="nav-item" role="tab" aria-selected="false" aria-controls="tab-timer" data-tab="timer">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5"/><path d="M9 2h6"/></svg>
+        <span>寫作計時</span>
+      </button>
+      <button type="button" id="nav-formats" class="nav-item" role="tab" aria-selected="false" aria-controls="tab-formats" data-tab="formats">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span>格式速查</span>
+      </button>
+      <button type="button" id="nav-classical" class="nav-item" role="tab" aria-selected="false" aria-controls="tab-classical" data-tab="classical">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+        <span>十二篇 MC</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- 對齊框相機全屏層 -->
+  <div id="camera-overlay" class="camera-overlay hidden" role="dialog" aria-modal="true" aria-label="原稿紙對齊框相機">
+    <div class="camera-top-bar">
+      <button type="button" id="btn-camera-close" class="camera-top-btn">關閉</button>
+      <span id="camera-mode-label" class="camera-mode-label">對齊框模式</span>
+      <button type="button" id="btn-camera-fallback" class="camera-top-btn">原生相機</button>
+    </div>
+    <div class="camera-stage">
+      <video id="camera-video" playsinline autoplay muted></video>
+      <div class="camera-mask" aria-hidden="true">
+        <div class="a4-frame">
+          <span class="corner corner-tl"></span>
+          <span class="corner corner-tr"></span>
+          <span class="corner corner-bl"></span>
+          <span class="corner corner-br"></span>
+          <span class="guide-h"></span>
+          <span class="guide-v"></span>
+        </div>
+      </div>
+      <p class="camera-hint">將作文紙對齊框內，保持光線充足、避免陰影</p>
+    </div>
+    <div class="camera-bottom-bar">
+      <button type="button" id="btn-camera-shutter" class="shutter-btn" aria-label="拍攝"></button>
+    </div>
+  </div>
+
+  <!-- 圖片放大檢視燈箱 -->
+  <div id="lightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="放大檢視相片">
+    <div class="lightbox-top">
+      <span id="lightbox-caption" class="lightbox-caption"></span>
+      <button type="button" id="btn-lightbox-close" class="lightbox-btn">關閉</button>
+    </div>
+    <div class="lightbox-body">
+      <img id="lightbox-img" alt="功課預覽">
+    </div>
+    <div class="lightbox-bottom">
+      <button type="button" id="btn-lightbox-prev" class="lightbox-btn">← 上一頁</button>
+      <button type="button" id="btn-lightbox-next" class="lightbox-btn">下一頁 →</button>
+    </div>
+  </div>
+
+  <!-- 計時器全螢幕專注模式 -->
+  <div id="timer-fullscreen" class="timer-fullscreen hidden" role="dialog" aria-modal="true" aria-label="全螢幕計時器">
+    <div class="tfs-top">
+      <span id="tfs-label" class="tfs-label"></span>
+      <button type="button" id="btn-tfs-exit" class="btn btn-secondary">退出全螢幕</button>
+    </div>
+    <div class="tfs-center">
+      <div id="tfs-display" class="tfs-display">45:00</div>
+      <p id="tfs-message" class="tfs-message hidden"></p>
+    </div>
+    <div class="tfs-bottom">
+      <button type="button" id="btn-tfs-toggle" class="btn btn-primary btn-lg">開始</button>
+      <button type="button" id="btn-tfs-reset" class="btn btn-secondary btn-lg">重設</button>
+    </div>
+  </div>
+
+  <!-- 短暫通知 Toast -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script src="config.js"></script>
+  <script src="data/formats.js"></script>
+  <script src="vendor/jspdf.umd.min.js" defer></script>
+  <script src="app.js" defer></script>
+</body>
+</html>
