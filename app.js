@@ -2123,7 +2123,6 @@
 
     // 十二篇連結
     const c12Url = CFG.CLASSICAL_12_URL || "https://chin-brainrot.github.io/quiz/";
-    $("classical-banner-link").href = c12Url;
     $("classical-main-link").href = c12Url;
 
     // 底部導航
