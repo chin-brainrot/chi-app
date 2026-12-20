@@ -8,7 +8,7 @@
 
   global.APP_CONFIG = Object.freeze({
     // 版本號：每次更新前端檔案時，請同步修改 sw.js 頂部的 SW_VERSION
-    APP_VERSION: "v1.0.0",
+    APP_VERSION: "v1.0.1",
 
     // Google Apps Script Web App 部署網址（部署後貼入此處）
     GAS_WEB_APP_URL: "https://script.google.com/macros/s/AKfycbzAV3_Gnycjqga7vo3exNaj9cdI39bZKKeoEu-spOf-_NlOVqwBO3L5pH5jq-TJuxnQLg/exec",
@@ -51,9 +51,16 @@
 
     // 寫作計時器預設按鈕
     TIMER_PRESETS: Object.freeze([
-      Object.freeze({ label: "快速練習", minutes: 15 }),
       Object.freeze({ label: "實用寫作", minutes: 45 }),
       Object.freeze({ label: "命題寫作", minutes: 90 }),
+      Object.freeze({
+        label: "卷二全卷",
+        minutes: 135,
+        subtitle: "135 分鐘 · 甲部 45 分＋乙部 90 分",
+        fullWidth: true,
+        midSwitchAtRemainingMin: 90
+      }),
+      Object.freeze({ label: "快速練習", minutes: 15 }),
       Object.freeze({ label: "卷一閱讀", minutes: 90 })
     ]),
 

@@ -1,6 +1,7 @@
-/* 中文科功課 Web App — 行動裝置優先樣式表（支援深色模式與安全區域） */
+/* 中文科功課 Web App — 行動裝置優先樣式表（淺色模式與安全區域） */
 
 :root {
+  color-scheme: light;
   --font-sans: "-apple-system", "BlinkMacSystemFont", "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
 
   --bg: #f4f7f5;
@@ -44,44 +45,6 @@
 
   --nav-height: 64px;
   --max-width: 600px;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #101613;
-    --surface: #18201c;
-    --surface-alt: #212c26;
-    --border: #2c3a33;
-    --border-strong: #3d5046;
-
-    --text: #edf3ef;
-    --text-muted: #b2c2b9;
-    --text-soft: #8a9d93;
-
-    --primary: #34a07d;
-    --primary-hover: #2c8a6b;
-    --primary-soft: #173329;
-    --primary-text: #9de2cb;
-
-    --ok: #46b993;
-    --ok-bg: #143026;
-    --ok-border: #255a47;
-
-    --warn: #f59e0b;
-    --warn-bg: #32240d;
-    --warn-border: #664916;
-
-    --danger: #f87171;
-    --danger-bg: #361717;
-    --danger-border: #6b2b2b;
-
-    --info: #60a5fa;
-    --info-bg: #15273a;
-    --info-border: #284b6e;
-
-    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
-    --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.55);
-  }
 }
 
 *,
@@ -159,10 +122,8 @@ body {
   border-radius: 9px;
   background: var(--primary);
   color: #fff;
-  display: grid;
-  place-items: center;
-  font-weight: 700;
-  font-size: 18px;
+  display: block;
+  object-fit: cover;
   flex-shrink: 0;
 }
 
@@ -679,12 +640,6 @@ body {
   overflow: hidden;
 }
 
-@media (prefers-color-scheme: dark) {
-  .page-thumb-btn {
-    background: #0e1310;
-  }
-}
-
 .page-thumb-btn img {
   width: 100%;
   height: 100%;
@@ -875,6 +830,26 @@ body {
   display: none;
 }
 
+.summary-meta-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.disclosure-chevron {
+  width: 18px;
+  height: 18px;
+  color: var(--text-soft);
+  flex-shrink: 0;
+  transition: transform 0.2s ease, color 0.2s ease;
+}
+
+details[open] > summary .disclosure-chevron {
+  transform: rotate(180deg);
+  color: var(--primary);
+}
+
 .accordion-body {
   padding: 0 16px 16px;
   border-top: 1px solid var(--border);
@@ -996,10 +971,10 @@ body {
 }
 
 .preset-btn {
-  min-height: 52px;
+  min-height: 54px;
   padding: 8px 10px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
+  border: 2px solid var(--border);
   background: var(--surface-alt);
   color: var(--text);
   font-family: inherit;
@@ -1008,12 +983,23 @@ body {
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 2px;
+  transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.preset-btn-full {
+  grid-column: 1 / -1;
 }
 
 .preset-btn.active {
   border-color: var(--primary);
   background: var(--primary-soft);
   color: var(--primary-text);
+  box-shadow: 0 0 0 2px rgba(27, 107, 82, 0.18);
+}
+
+.preset-btn.active strong::before {
+  content: "✓ ";
 }
 
 .preset-btn strong {
@@ -1038,12 +1024,22 @@ body {
 /* 格式速查 */
 .chip-row {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 8px;
   margin-top: 10px;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+
+.chip-row::-webkit-scrollbar {
+  display: none;
 }
 
 .chip {
+  flex-shrink: 0;
+  white-space: nowrap;
   min-height: 36px;
   padding: 6px 12px;
   border-radius: var(--radius-pill);
@@ -1078,9 +1074,14 @@ body {
   padding: 14px 16px;
   cursor: pointer;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 10px;
+}
+
+.format-summary-main {
+  min-width: 0;
+  flex: 1;
 }
 
 .format-summary::-webkit-details-marker {
@@ -1196,11 +1197,12 @@ body {
 
 /* 頁尾 */
 .app-footer {
-  margin-top: 22px;
-  padding: 10px 0 4px;
+  margin-top: 10px;
+  padding: 4px 0 0;
   text-align: center;
-  font-size: 0.78rem;
+  font-size: 0.74rem;
   color: var(--text-soft);
+  opacity: 0.82;
   display: flex;
   align-items: center;
   justify-content: center;

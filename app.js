@@ -14,6 +14,7 @@
     RECEIPTS: "chiapp_receipts_v1",
     TIMER_STATE: "chiapp_timer_state_v1",
     SETTINGS: "chiapp_settings_v1",
+    CLASSES_CACHE: "chiapp_classes_cache_v1",
     PROFILE_UNSAVED: "chiapp_profile_unsaved_v1" // sessionStorage
   });
 
@@ -35,6 +36,8 @@
     remainingMs: 45 * 60 * 1000,
     targetEndTime: null,
     running: false,
+    midSwitchAtRemainingMs: 0,
+    warnedMidSwitch: false,
     warnedTenMin: false,
     finished: false
   });
@@ -348,7 +351,9 @@
     hadControllerAtStart: Boolean(navigator.serviceWorker && navigator.serviceWorker.controller),
     timer: safeReadJSON(localStorage, KEYS.TIMER_STATE, DEFAULT_TIMER),
     timerInterval: null,
+    audioCtx: null,
     wakeLock: null,
+    cachedClasses: safeReadArray(localStorage, KEYS.CLASSES_CACHE),
     formatCategory: "全部",
     formatQuery: "",
     deferredInstallPrompt: null,
@@ -416,19 +421,46 @@
     );
   }
 
-  function populateClassOptions() {
+  function populateClassOptions(dynamicClasses) {
     const sel = $("input-class");
+    let unsavedClass = "";
+    try {
+      const unsaved = safeParseJSON(sessionStorage.getItem(KEYS.PROFILE_UNSAVED), null);
+      if (unsaved && unsaved.className) unsavedClass = String(unsaved.className).trim().toUpperCase();
+    } catch (_err) {}
+    const prevValue =
+      String(sel.value || "").trim().toUpperCase() ||
+      unsavedClass ||
+      String((state.profile && state.profile.className) || "").trim().toUpperCase();
+    const list =
+      Array.isArray(dynamicClasses) && dynamicClasses.length > 0
+        ? dynamicClasses
+        : Array.isArray(state.cachedClasses) && state.cachedClasses.length > 0
+          ? state.cachedClasses
+          : CFG.CLASS_OPTIONS || ["4D", "5A"];
+
+    const normalized = [];
+    list.forEach((c) => {
+      const s = String(c || "").trim().toUpperCase();
+      if (s && !normalized.includes(s)) normalized.push(s);
+    });
+    if (prevValue && !normalized.includes(prevValue)) {
+      normalized.push(prevValue);
+    }
+    normalized.sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+
     sel.innerHTML = "";
     const placeholder = document.createElement("option");
     placeholder.value = "";
     placeholder.textContent = "請選擇班別";
     sel.appendChild(placeholder);
-    (CFG.CLASS_OPTIONS || ["4D", "5A"]).forEach((cls) => {
+    normalized.forEach((cls) => {
       const opt = document.createElement("option");
       opt.value = cls;
       opt.textContent = cls;
       sel.appendChild(opt);
     });
+    if (prevValue) sel.value = prevValue;
   }
 
   function saveUnsavedProfileDraft() {
@@ -574,6 +606,11 @@
       const data = await res.json();
       if (!data || data.ok === false || !Array.isArray(data.assignments)) {
         throw new Error((data && data.error) || "資料格式錯誤");
+      }
+      if (Array.isArray(data.classes) && data.classes.length > 0) {
+        state.cachedClasses = data.classes.slice();
+        safeWriteJSON(localStorage, KEYS.CLASSES_CACHE, state.cachedClasses);
+        populateClassOptions(state.cachedClasses);
       }
       state.assignments = data.assignments.slice().sort((a, b) => {
         const ta = a.deadline ? new Date(a.deadline).getTime() : Infinity;
@@ -1611,28 +1648,65 @@
     safeWriteJSON(localStorage, KEYS.TIMER_STATE, state.timer);
   }
 
+  function ensureAudioContext() {
+    try {
+      const AudioCtx = global.AudioContext || global.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!state.audioCtx || state.audioCtx.state === "closed") {
+        state.audioCtx = new AudioCtx();
+      }
+      return state.audioCtx;
+    } catch (_err) {
+      return null;
+    }
+  }
+
+  function unlockTimerAudio() {
+    if (state.settings.timerMuted) return;
+    try {
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+      if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+        ctx.resume().catch(() => {});
+      }
+      // 以極短靜音脈衝在點擊事件內解鎖 iOS Safari AudioContext
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime);
+      osc.stop(ctx.currentTime + 0.01);
+    } catch (_err) {}
+  }
+
   function playChime(isFinal) {
     if (state.settings.timerMuted) return;
     try {
-      const AudioCtx = global.AudioContext || global.webkitAudioContext;
-      if (!AudioCtx) return;
-      const ctx = new AudioCtx();
-      const notes = isFinal ? [523.25, 659.25, 783.99] : [587.33, 880];
-      notes.forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.value = freq;
-        const t = ctx.currentTime + idx * 0.22;
-        gain.gain.setValueAtTime(0.001, t);
-        gain.gain.exponentialRampToValueAtTime(0.18, t + 0.03);
-        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(t);
-        osc.stop(t + 0.38);
-      });
-      setTimeout(() => ctx.close().catch(() => {}), 1500);
+      const ctx = ensureAudioContext();
+      if (!ctx) return;
+      const playNotes = () => {
+        const notes = isFinal ? [523.25, 659.25, 783.99] : [587.33, 880];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = freq;
+          const t = ctx.currentTime + idx * 0.22;
+          gain.gain.setValueAtTime(0.001, t);
+          gain.gain.exponentialRampToValueAtTime(0.18, t + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + 0.38);
+        });
+      };
+      if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+        ctx.resume().then(playNotes).catch(() => {});
+      } else {
+        playNotes();
+      }
     } catch (_err) {}
   }
 
@@ -1675,6 +1749,14 @@
     if (t.running && t.targetEndTime) {
       t.remainingMs = Math.max(0, t.targetEndTime - Date.now());
       const tenMin = 10 * 60 * 1000;
+      const midSwitchMs = Number(t.midSwitchAtRemainingMs) || 0;
+      if (midSwitchMs > tenMin && t.remainingMs <= midSwitchMs && t.remainingMs > tenMin && !t.warnedMidSwitch) {
+        t.warnedMidSwitch = true;
+        persistTimer();
+        playChime(false);
+        tryVibrate([180, 100, 180]);
+        showToast("已過 45 分鐘：建議轉寫乙部命題寫作", 4500);
+      }
       if (t.totalMs > tenMin && t.remainingMs <= tenMin && t.remainingMs > 0 && !t.warnedTenMin) {
         t.warnedTenMin = true;
         persistTimer();
@@ -1687,7 +1769,9 @@
         t.targetEndTime = null;
         persistTimer();
         stopTimerInterval();
-        releaseWakeLock();
+        if ($("timer-fullscreen").classList.contains("hidden")) {
+          releaseWakeLock();
+        }
         playChime(true);
         tryVibrate([300, 150, 300, 150, 400]);
       }
@@ -1711,7 +1795,15 @@
     const t = state.timer;
     const text = formatCountdown(t.remainingMs);
     const tenMin = 10 * 60 * 1000;
+    const midSwitchMs = Number(t.midSwitchAtRemainingMs) || 0;
     const isWarn = !t.finished && t.totalMs > tenMin && t.remainingMs <= tenMin && t.remainingMs > 0 && (t.running || t.warnedTenMin);
+    const isMidStage =
+      !t.finished &&
+      !isWarn &&
+      midSwitchMs > tenMin &&
+      t.remainingMs <= midSwitchMs &&
+      t.remainingMs > Math.max(tenMin, midSwitchMs - 5 * 60 * 1000) &&
+      (t.running || t.warnedMidSwitch);
 
     $("timer-display").textContent = text;
     $("tfs-display").textContent = text;
@@ -1734,6 +1826,9 @@
     } else if (isWarn) {
       badge.textContent = "最後 10 分鐘";
       badge.className = "badge badge-warn";
+    } else if (isMidStage) {
+      badge.textContent = "建議轉寫乙部";
+      badge.className = "badge badge-primary";
     } else if (t.running) {
       badge.textContent = "倒數中";
       badge.className = "badge badge-primary";
@@ -1745,6 +1840,7 @@
       badge.className = "badge badge-muted";
     }
 
+    $("timer-stage-note").classList.toggle("hidden", !isMidStage);
     $("timer-warning").classList.toggle("hidden", !isWarn);
     $("timer-done-box").classList.toggle("hidden", !t.finished);
 
@@ -1754,6 +1850,9 @@
       tfsMsg.classList.remove("hidden");
     } else if (isWarn) {
       tfsMsg.textContent = "最後 10 分鐘：請檢查字數、格式及錯別字";
+      tfsMsg.classList.remove("hidden");
+    } else if (isMidStage) {
+      tfsMsg.textContent = "已過 45 分鐘：建議轉寫乙部命題寫作";
       tfsMsg.classList.remove("hidden");
     } else {
       tfsMsg.classList.add("hidden");
@@ -1772,16 +1871,21 @@
     });
   }
 
-  function setTimerDuration(label, minutes) {
+  function setTimerDuration(label, minutes, midSwitchAtRemainingMin) {
     const m = Math.max(1, Math.min(180, parseInt(minutes, 10) || 45));
+    const midMin = Number(midSwitchAtRemainingMin) || 0;
     stopTimerInterval();
-    releaseWakeLock();
+    if ($("timer-fullscreen").classList.contains("hidden")) {
+      releaseWakeLock();
+    }
     state.timer = {
       label: label || "自訂計時",
       totalMs: m * 60 * 1000,
       remainingMs: m * 60 * 1000,
       targetEndTime: null,
       running: false,
+      midSwitchAtRemainingMs: midMin > 0 && midMin < m ? midMin * 60 * 1000 : 0,
+      warnedMidSwitch: false,
       warnedTenMin: false,
       finished: false
     };
@@ -1797,11 +1901,15 @@
       t.running = false;
       t.targetEndTime = null;
       stopTimerInterval();
-      releaseWakeLock();
+      if ($("timer-fullscreen").classList.contains("hidden")) {
+        releaseWakeLock();
+      }
     } else {
+      unlockTimerAudio();
       if (t.finished || t.remainingMs <= 0) {
         t.remainingMs = t.totalMs;
         t.finished = false;
+        t.warnedMidSwitch = false;
         t.warnedTenMin = false;
       }
       t.targetEndTime = Date.now() + t.remainingMs;
@@ -1815,10 +1923,13 @@
 
   function resetTimer() {
     stopTimerInterval();
-    releaseWakeLock();
+    if ($("timer-fullscreen").classList.contains("hidden")) {
+      releaseWakeLock();
+    }
     state.timer.remainingMs = state.timer.totalMs;
     state.timer.targetEndTime = null;
     state.timer.running = false;
+    state.timer.warnedMidSwitch = false;
     state.timer.warnedTenMin = false;
     state.timer.finished = false;
     persistTimer();
@@ -1830,9 +1941,9 @@
     container.innerHTML = (CFG.TIMER_PRESETS || [])
       .map(
         (p) => `
-          <button type="button" class="preset-btn" data-label="${escapeHtml(p.label)}" data-minutes="${p.minutes}">
+          <button type="button" class="preset-btn${p.fullWidth ? " preset-btn-full" : ""}" data-label="${escapeHtml(p.label)}" data-minutes="${p.minutes}" data-mid-switch="${p.midSwitchAtRemainingMin || 0}">
             <strong>${escapeHtml(p.label)}</strong>
-            <span>${p.minutes} 分鐘</span>
+            <span>${escapeHtml(p.subtitle || `${p.minutes} 分鐘`)}</span>
           </button>
         `
       )
@@ -1840,7 +1951,7 @@
     container.addEventListener("click", (e) => {
       const btn = e.target.closest(".preset-btn");
       if (!btn) return;
-      setTimerDuration(btn.dataset.label, Number(btn.dataset.minutes));
+      setTimerDuration(btn.dataset.label, Number(btn.dataset.minutes), Number(btn.dataset.midSwitch));
     });
 
     if (state.timer.running) {
@@ -1860,7 +1971,7 @@
     try {
       if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
     } catch (_err) {}
-    if (state.timer.running) requestWakeLock();
+    requestWakeLock();
   }
 
   function closeTimerFullscreen() {
@@ -1870,6 +1981,9 @@
         document.exitFullscreen().catch(() => {});
       }
     } catch (_err) {}
+    if (!state.timer.running) {
+      releaseWakeLock();
+    }
   }
 
   /* -------------------- 實用文格式速查 -------------------- */
@@ -1937,11 +2051,14 @@
         (f) => `
           <details class="card format-card">
             <summary class="format-summary">
-              <div>
+              <div class="format-summary-main">
                 <div class="format-name">${escapeHtml(f.name)}</div>
                 <p class="format-desc">${escapeHtml(f.summary || "")}</p>
               </div>
-              <span class="badge badge-muted">${escapeHtml(f.category || "")}</span>
+              <span class="summary-meta-right">
+                <span class="badge badge-muted">${escapeHtml(f.category || "")}</span>
+                <svg class="disclosure-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+              </span>
             </summary>
             <div class="format-body">
               ${(f.sections || [])
@@ -2256,6 +2373,7 @@
     $("btn-timer-mute").addEventListener("click", () => {
       state.settings.timerMuted = !state.settings.timerMuted;
       safeWriteJSON(localStorage, KEYS.SETTINGS, state.settings);
+      if (!state.settings.timerMuted) unlockTimerAudio();
       renderTimer();
     });
     $("btn-apply-custom-timer").addEventListener("click", () => {
@@ -2274,6 +2392,8 @@
         if (state.timer.running) {
           syncTimerTick();
           if (state.timer.running) requestWakeLock();
+        } else if (!$("timer-fullscreen").classList.contains("hidden")) {
+          requestWakeLock();
         }
         renderAssignmentMeta();
       }

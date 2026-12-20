@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>西英中文科助手</title>
   <meta name="description" content="香港中學中文科手機工具：交功課、寫作計時、實用文格式速查、文言十二篇 MC">
-  <meta name="theme-color" content="#1b6b52" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#121815" media="(prefers-color-scheme: dark)">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#1b6b52">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -211,7 +211,10 @@
         <details class="card accordion-card" id="receipts-history-details">
           <summary class="accordion-summary">
             <span>我的交卷紀錄</span>
-            <span class="badge badge-muted" id="receipts-count">0</span>
+            <span class="summary-meta-right">
+              <span class="badge badge-muted" id="receipts-count">0</span>
+              <svg class="disclosure-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+            </span>
           </summary>
           <div class="accordion-body">
             <p class="field-hint">紀錄只儲存在你的手機，方便隨時向老師出示（最多保留最近 50 筆）。</p>
@@ -233,6 +236,10 @@
           <div class="timer-display-wrap">
             <div id="timer-display" class="timer-display" role="timer" aria-live="off">45:00</div>
             <div id="timer-label-sub" class="timer-label-sub">實用寫作（45 分鐘）</div>
+          </div>
+
+          <div id="timer-stage-note" class="inline-alert inline-alert-info hidden" role="status">
+            已過 45 分鐘：建議轉寫乙部命題寫作（尚餘 90 分鐘）
           </div>
 
           <div id="timer-warning" class="inline-alert inline-alert-warn hidden" role="status">
@@ -267,7 +274,7 @@
             </div>
             <button type="button" id="btn-apply-custom-timer" class="btn btn-secondary">設定</button>
           </div>
-          <p class="field-hint">計時以真實時間戳記計算，即使鎖屏或切換 App，返回後時間依然準確。</p>
+          <p class="field-hint">計時以真實時間戳記計算，即使切換 App，返回後時間依然準確；最後 10 分鐘會變色響鈴，如需提示音響鈴請保持螢幕開啟（計時及全螢幕時會自動防休眠）。</p>
         </section>
       </section>
 
@@ -277,7 +284,7 @@
           <h2 class="card-title">實用文格式速查</h2>
           <div class="field">
             <label for="format-search" class="sr-only">搜尋文類或關鍵字</label>
-            <input id="format-search" type="search" placeholder="搜尋文類或關鍵字（例如：演講、投訴、祝頌語）">
+            <input id="format-search" type="search" placeholder="搜尋文類（如：演講、投訴、祝頌語）">
           </div>
           <div id="format-categories" class="chip-row" role="group" aria-label="文類篩選"></div>
         </section>
@@ -298,7 +305,7 @@
 
       <!-- 頁尾版本號與安全更新 -->
       <footer class="app-footer">
-        <span id="footer-version">版本 v1.0.0</span>
+        <span id="footer-version">版本 v1.0.1</span>
         <span id="footer-sw-status" class="footer-sw-status hidden"></span>
         <span class="footer-dot" aria-hidden="true">·</span>
         <button type="button" id="btn-check-update" class="btn-footer-link">檢查更新</button>

@@ -1,4 +1,3 @@
-[README.md](https://github.com/user-attachments/files/36552378/README.md)
 # 中文科功課 Web App（PWA）
 
 專為香港中學中文科（4D、5A）設計的手機版 Web App（PWA），同時兼容 **iOS（Safari）** 與 **Android（Chrome）**。學生無須安裝原生 App，開啟網址或「加至主畫面」即可使用。
