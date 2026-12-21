@@ -1628,3 +1628,9 @@ details[open] > summary .disclosure-chevron {
     transition-duration: 0.01ms !important;
   }
 }
+
+.card-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}

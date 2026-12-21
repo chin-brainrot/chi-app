@@ -109,7 +109,7 @@ describe("Project invariants & config", () => {
     const swSrc = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
     const m = swSrc.match(/const SW_VERSION\s*=\s*["']([^"']+)["']/);
     assert.ok(m, "SW_VERSION must exist in sw.js");
-    assert.equal(cfgCtx.self.APP_CONFIG.APP_VERSION, "v1.0.3");
+    assert.equal(cfgCtx.self.APP_CONFIG.APP_VERSION, "v1.0.4");
     assert.equal(cfgCtx.self.APP_CONFIG.APP_VERSION, m[1]);
     assert.equal(cfgCtx.self.APP_CONFIG.PROFILE_STORAGE_KEY, "chiapp_student_profile_v1");
     assert.equal(cfgCtx.self.APP_CONFIG.HARD_MAX_PDF_MB, 8);

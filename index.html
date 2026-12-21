@@ -55,7 +55,10 @@
         <section class="card" id="profile-card">
           <div class="card-header">
             <h2 class="card-title">學生資料</h2>
-            <button type="button" id="btn-edit-profile" class="btn-link hidden">修改</button>
+            <span class="card-header-actions">
+              <button type="button" id="btn-edit-profile" class="btn-link hidden">修改</button>
+              <button type="button" id="btn-clear-profile" class="btn-link hidden">清除資料</button>
+            </span>
           </div>
 
           <div id="profile-summary" class="profile-summary hidden">
@@ -305,7 +308,7 @@
 
       <!-- 頁尾版本號與安全更新 -->
       <footer class="app-footer">
-        <span id="footer-version">版本 v1.0.3</span>
+        <span id="footer-version">版本 v1.0.4</span>
         <span id="footer-sw-status" class="footer-sw-status hidden"></span>
         <span class="footer-dot" aria-hidden="true">·</span>
         <button type="button" id="btn-check-update" class="btn-footer-link">檢查更新</button>

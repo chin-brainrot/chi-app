@@ -3,7 +3,7 @@
  * 策略：同源靜態資源採 Network-First（4 秒逾時回退快取）；外部網址（含 Apps Script）一律直接走網絡。
  * ⚠️ 每次更新前端檔案時，必須同步修改此處的 SW_VERSION，與 config.js 的 APP_VERSION 保持一致。
  */
-const SW_VERSION = "v1.0.3";
+const SW_VERSION = "v1.0.4";
 const CACHE_NAME = "chiapp-static-" + SW_VERSION;
 const NETWORK_TIMEOUT_MS = 4000;
 

@@ -497,6 +497,7 @@
 
     $("profile-summary").classList.toggle("hidden", editing);
     $("btn-edit-profile").classList.toggle("hidden", editing);
+    $("btn-clear-profile").classList.toggle("hidden", editing);
     $("profile-form").classList.toggle("hidden", !editing);
     $("btn-cancel-profile").classList.toggle("hidden", !complete);
     $("profile-error").classList.add("hidden");
@@ -519,6 +520,19 @@
       $("input-email-confirm").value = (unsaved && unsaved.emailConfirm) || "";
       updateEmailConfirmVisibility();
     }
+  }
+
+  function clearSavedProfile() {
+    if (!window.confirm("確定要清除已儲存的學生資料嗎？清除後需重新輸入班別、學號及姓名。")) return;
+    try {
+      localStorage.removeItem(CFG.PROFILE_STORAGE_KEY || "chiapp_student_profile_v1");
+    } catch (_err) {}
+    clearUnsavedProfileDraft();
+    state.profile = Object.assign({}, DEFAULT_PROFILE);
+    renderProfile(true);
+    renderAssignmentOptions();
+    updateSubmitButton();
+    showToast("已清除學生資料，請重新輸入");
   }
 
   function validateAndSaveProfile(silent) {
@@ -2272,6 +2286,7 @@
     populateClassOptions();
     renderProfile(false);
     $("btn-edit-profile").addEventListener("click", () => renderProfile(true));
+    $("btn-clear-profile").addEventListener("click", clearSavedProfile);
     $("btn-cancel-profile").addEventListener("click", () => {
       clearUnsavedProfileDraft();
       renderProfile(false);
