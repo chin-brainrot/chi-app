@@ -635,19 +635,39 @@
     return state.receipts.some((r) => String(r.assignmentId) === String(assignmentId));
   }
 
+  function getActiveClassFilter() {
+    const form = $("profile-form");
+    const classSel = $("input-class");
+    if (form && !form.classList.contains("hidden") && classSel) {
+      return String(classSel.value || "").trim().toUpperCase();
+    }
+    return String((state.profile && state.profile.className) || "").trim().toUpperCase();
+  }
+
   function renderAssignmentOptions() {
     const sel = $("assignment-select");
-    const studentClass = state.profile.className;
-    const filtered = state.assignments.filter((a) => matchesClass(a.classes, studentClass));
+    const studentClass = getActiveClassFilter();
     const prev = state.selectedAssignmentId;
 
     sel.innerHTML = "";
+    if (!studentClass) {
+      const opt = document.createElement("option");
+      opt.value = "";
+      opt.textContent = "請先選擇班別…";
+      sel.appendChild(opt);
+      sel.disabled = true;
+      state.selectedAssignmentId = "";
+      renderAssignmentMeta();
+      return;
+    }
+
+    sel.disabled = false;
+    const filtered = state.assignments.filter((a) => matchesClass(a.classes, studentClass));
+
     if (filtered.length === 0) {
       const opt = document.createElement("option");
       opt.value = "";
-      opt.textContent = studentClass
-        ? `${studentClass} 班目前沒有開放中的功課`
-        : "目前沒有開放中的功課";
+      opt.textContent = `${studentClass} 班目前沒有開放中的功課`;
       sel.appendChild(opt);
       state.selectedAssignmentId = "";
       renderAssignmentMeta();
@@ -2254,10 +2274,15 @@
     $("btn-cancel-profile").addEventListener("click", () => {
       clearUnsavedProfileDraft();
       renderProfile(false);
+      renderAssignmentOptions();
     });
     $("profile-form").addEventListener("submit", (e) => {
       e.preventDefault();
       validateAndSaveProfile(false);
+    });
+    $("input-class").addEventListener("change", () => {
+      saveUnsavedProfileDraft();
+      renderAssignmentOptions();
     });
     ["input-class", "input-seat", "input-name", "input-email", "input-email-confirm"].forEach((id) => {
       $(id).addEventListener("input", () => {
