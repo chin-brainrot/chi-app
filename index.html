@@ -41,7 +41,7 @@
             <div class="receipt-icon" aria-hidden="true">✓</div>
             <div>
               <h2 class="receipt-heading">功課已成功提交</h2>
-              <p class="receipt-sub">批改完成後將發送至你登記的電郵</p>
+              <p class="receipt-sub">批改完成後將發送至你的學生電郵</p>
             </div>
           </div>
           <dl class="receipt-details" id="receipt-details"></dl>
@@ -79,8 +79,8 @@
               <input id="input-name" name="studentName" type="text" autocomplete="name" maxlength="30" placeholder="請輸入與點名紙相同的中文姓名" required>
             </div>
             <div class="field">
-              <label for="input-email">電郵地址</label>
-              <input id="input-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="用於接收批改後的功課" required>
+              <label for="input-email">電郵地址（選填）</label>
+              <input id="input-email" name="email" type="email" autocomplete="email" inputmode="email" placeholder="選填（如留空，將寄往老師名單上的電郵）">
             </div>
             <div class="field hidden" id="field-email-confirm">
               <label for="input-email-confirm">再次確認新電郵地址</label>
@@ -305,7 +305,7 @@
 
       <!-- 頁尾版本號與安全更新 -->
       <footer class="app-footer">
-        <span id="footer-version">版本 v1.0.2</span>
+        <span id="footer-version">版本 v1.0.3</span>
         <span id="footer-sw-status" class="footer-sw-status hidden"></span>
         <span class="footer-dot" aria-hidden="true">·</span>
         <button type="button" id="btn-check-update" class="btn-footer-link">檢查更新</button>

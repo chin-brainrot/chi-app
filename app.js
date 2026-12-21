@@ -416,8 +416,7 @@
         Number.isFinite(seat) &&
         seat >= (CFG.SEAT_MIN || 1) &&
         seat <= (CFG.SEAT_MAX || 45) &&
-        normalizeText(p.studentName) &&
-        isValidEmail(p.email)
+        normalizeText(p.studentName)
     );
   }
 
@@ -487,7 +486,7 @@
   function updateEmailConfirmVisibility() {
     const savedEmail = String(state.profile.email || "").trim().toLowerCase();
     const currentEmail = String($("input-email").value || "").trim().toLowerCase();
-    const needsConfirm = Boolean(savedEmail && currentEmail !== savedEmail);
+    const needsConfirm = Boolean(savedEmail && currentEmail && currentEmail !== savedEmail);
     $("field-email-confirm").classList.toggle("hidden", !needsConfirm);
     if (!needsConfirm) $("input-email-confirm").value = "";
   }
@@ -504,7 +503,9 @@
 
     if (!editing) {
       $("profile-summary-main").textContent = `${state.profile.className}  ${padSeat(state.profile.seatNumber)}  ${state.profile.studentName}`;
-      $("profile-summary-email").textContent = state.profile.email;
+      const summaryEmail = $("profile-summary-email");
+      summaryEmail.textContent = state.profile.email || "";
+      summaryEmail.classList.toggle("hidden", !state.profile.email);
     } else {
       let unsaved = null;
       try {
@@ -542,10 +543,10 @@
       return showErr(`請輸入有效學號（${minSeat}–${maxSeat}）。`);
     }
     if (!studentName) return showErr("請輸入姓名。");
-    if (!isValidEmail(email)) return showErr("請輸入有效的電郵地址（例如 student@example.com）。");
+    if (email && !isValidEmail(email)) return showErr("請輸入有效的電郵地址（例如 student@example.com），或留空。");
 
     const savedEmail = String(state.profile.email || "").trim().toLowerCase();
-    if (savedEmail && email.toLowerCase() !== savedEmail) {
+    if (savedEmail && email && email.toLowerCase() !== savedEmail) {
       if (emailConfirm.toLowerCase() !== email.toLowerCase()) {
         $("field-email-confirm").classList.remove("hidden");
         return showErr("兩次輸入的新電郵地址不一致，請再核對。");

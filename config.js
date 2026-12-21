@@ -8,7 +8,7 @@
 
   global.APP_CONFIG = Object.freeze({
     // 版本號：每次更新前端檔案時，請同步修改 sw.js 頂部的 SW_VERSION
-    APP_VERSION: "v1.0.2",
+    APP_VERSION: "v1.0.3",
 
     // Google Apps Script Web App 部署網址（部署後貼入此處）
     GAS_WEB_APP_URL: "https://script.google.com/macros/s/AKfycbzAV3_Gnycjqga7vo3exNaj9cdI39bZKKeoEu-spOf-_NlOVqwBO3L5pH5jq-TJuxnQLg/exec",
