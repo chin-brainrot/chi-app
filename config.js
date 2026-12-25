@@ -8,7 +8,7 @@
 
   global.APP_CONFIG = Object.freeze({
     // 版本號：每次更新前端檔案時，請同步修改 sw.js 頂部的 SW_VERSION
-    APP_VERSION: "v1.0.4",
+    APP_VERSION: "v1.0.6",
 
     // Google Apps Script Web App 部署網址（部署後貼入此處）
     GAS_WEB_APP_URL: "https://script.google.com/macros/s/AKfycbzAV3_Gnycjqga7vo3exNaj9cdI39bZKKeoEu-spOf-_NlOVqwBO3L5pH5jq-TJuxnQLg/exec",
@@ -34,10 +34,11 @@
     // 自動降質最低下限（保留手寫字跡細節）
     MIN_JPEG_QUALITY: 0.55,
 
-    // PDF 體積與頁數上限（注意：Base64 上傳會膨脹約 33%，8MB 約等於 10.6MB 傳輸量）
-    TARGET_MAX_PDF_MB: 4,
-    HARD_MAX_PDF_MB: 8,
-    MAX_PAGES: 15,
+    // PDF 體積與頁數設定（MAX_PAGES 設為 0 代表無頁數上限，支援十多至二十多頁的 DSE 卷一全卷；
+    // 合成多頁相片時會自動調適目標體積至 <= 8.5MB，單檔硬上限 16MB 兼顧 GAS 50MB 傳輸與 Gmail 25MB 附件限制）
+    TARGET_MAX_PDF_MB: 5,
+    HARD_MAX_PDF_MB: 16,
+    MAX_PAGES: 0,
 
     // 網絡逾時設定（毫秒）
     NETWORK_TIMEOUT_MS: 4000,

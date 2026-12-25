@@ -226,6 +226,26 @@
     return out.length ? out : [min];
   }
 
+  function getCompressionPlan(initialWidth, initialQuality, minQuality, pageCount) {
+    const baseW = Number(initialWidth) || 1600;
+    const qSteps = getQualitySteps(initialQuality, minQuality);
+    const plan = qSteps.map((q) => ({ maxWidth: baseW, quality: q }));
+    // 多頁長卷（如 12–30 頁 DSE 卷一）若最低品質仍超出目標體積，自動分階微調解析度，確保合成體積合規且字跡清晰
+    if ((Number(pageCount) || 0) > 10) {
+      const midW = Math.min(baseW, 1440);
+      const compactW = Math.min(baseW, 1240);
+      const floorQ = Math.max(Number(minQuality) || 0.55, 0.56);
+      if (midW < baseW) plan.push({ maxWidth: midW, quality: Math.max(floorQ, 0.62) });
+      if (compactW < midW) plan.push({ maxWidth: compactW, quality: floorQ });
+    }
+    return plan;
+  }
+
+  function getMaxPagesLimit(rawMaxPages) {
+    const n = Number(rawMaxPages);
+    return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0; // 0 = 不限頁數
+  }
+
   function estimatePdfPages(uint8) {
     if (!uint8 || !uint8.length) return null;
     try {
@@ -305,6 +325,8 @@
     matchesClass,
     formatCountdown,
     getQualitySteps,
+    getCompressionPlan,
+    getMaxPagesLimit,
     estimatePdfPages,
     hasPdfHeader,
     generateSubmissionId,
@@ -966,7 +988,7 @@
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, width, height);
       ctx.drawImage(decoded.source, 0, 0, width, height);
-      const baseBlob = await canvasToBlob(canvas, 0.86);
+      const baseBlob = await canvasToBlob(canvas, 0.92);
       return {
         id: "p-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7),
         baseBlob,
@@ -1104,17 +1126,19 @@
     const files = Array.from(fileList || []).filter((f) => f && f.size > 0);
     if (files.length === 0) return;
 
-    const maxPages = CFG.MAX_PAGES || 15;
-    const remaining = maxPages - state.pages.length;
-    if (remaining <= 0) {
-      showToast(`最多只可加入 ${maxPages} 頁相片`);
-      state.insertAfterIndex = null;
-      return;
-    }
-
-    const toProcess = files.slice(0, remaining);
-    if (files.length > remaining) {
-      showToast(`已達上限 ${maxPages} 頁，只會加入前 ${remaining} 張`);
+    const maxPages = getMaxPagesLimit(CFG.MAX_PAGES);
+    let toProcess = files;
+    if (maxPages > 0) {
+      const remaining = maxPages - state.pages.length;
+      if (remaining <= 0) {
+        showToast(`最多只可加入 ${maxPages} 頁相片`);
+        state.insertAfterIndex = null;
+        return;
+      }
+      toProcess = files.slice(0, remaining);
+      if (files.length > remaining) {
+        showToast(`已達上限 ${maxPages} 頁，只會加入前 ${remaining} 張`);
+      }
     }
 
     $("draft-banner").classList.add("hidden");
@@ -1160,9 +1184,10 @@
       await clearAllPhotos();
     }
 
-    const hardMaxBytes = (CFG.HARD_MAX_PDF_MB || 8) * 1024 * 1024;
+    const hardMaxMb = CFG.HARD_MAX_PDF_MB || 16;
+    const hardMaxBytes = hardMaxMb * 1024 * 1024;
     if (file.size > hardMaxBytes) {
-      showToast(`PDF 檔案過大（${formatBytes(file.size)}），上限為 ${CFG.HARD_MAX_PDF_MB || 8} MB`);
+      showToast(`PDF 檔案過大（${formatBytes(file.size)}），上限為 ${hardMaxMb} MB`);
       $("input-pdf").value = "";
       return;
     }
@@ -1232,11 +1257,12 @@
       const entry = await renderProcessedPage(page, state.filter, cfg.maxWidth, cfg.quality);
       totalBytes += entry.blob.size;
 
+      const isLandscape = entry.width > entry.height * 1.05;
       const card = document.createElement("div");
       card.className = "page-card";
       card.innerHTML = `
         <div class="page-card-head">
-          <span>第 ${i + 1} 頁</span>
+          <span>第 ${i + 1} 頁${isLandscape ? " · 橫向（可轉正）" : ""}</span>
           <span>${formatBytes(entry.blob.size)}</span>
         </div>
         <button type="button" class="page-thumb-btn" data-action="zoom" data-index="${i}" aria-label="放大檢視第 ${i + 1} 頁">
@@ -1256,13 +1282,15 @@
 
     const estPdfBytes = Math.round(totalBytes * 1.04 + 4096);
     const estMb = estPdfBytes / (1024 * 1024);
-    const targetMb = CFG.TARGET_MAX_PDF_MB || 4;
-    const hardMb = CFG.HARD_MAX_PDF_MB || 8;
-    const maxPages = CFG.MAX_PAGES || 15;
+    const baseTargetMb = CFG.TARGET_MAX_PDF_MB || 5;
+    const hardMb = CFG.HARD_MAX_PDF_MB || 16;
+    const targetMb = Math.min(8.5, Math.max(baseTargetMb, state.pages.length * 0.35));
+    const maxPages = getMaxPagesLimit(CFG.MAX_PAGES);
 
     const sumEl = $("size-summary");
     const sizeLabel = estMb < 0.1 ? formatBytes(estPdfBytes) : `${estMb.toFixed(1)} MB`;
-    sumEl.textContent = `共 ${state.pages.length} 頁（上限 ${maxPages} 頁）· 預計檔案大小：${sizeLabel}`;
+    const pageLimitNote = maxPages > 0 ? `（上限 ${maxPages} 頁）` : "";
+    sumEl.textContent = `共 ${state.pages.length} 頁${pageLimitNote} · 預計檔案大小：${sizeLabel}`;
     sumEl.className = "size-summary";
     if (estMb > hardMb) {
       sumEl.classList.add("is-danger");
@@ -1272,7 +1300,7 @@
       sumEl.textContent += "（提交時將自動壓縮至更輕量）";
     }
 
-    $("btn-add-next-page").disabled = state.pages.length >= maxPages;
+    $("btn-add-next-page").disabled = maxPages > 0 ? state.pages.length >= maxPages : false;
     updateSubmitButton();
   }
 
@@ -1332,8 +1360,9 @@
 
   async function openFrameCamera() {
     if (!ensurePhotoMode()) return;
-    if (state.pages.length >= (CFG.MAX_PAGES || 15)) {
-      showToast(`最多只可加入 ${CFG.MAX_PAGES || 15} 頁相片`);
+    const maxPages = getMaxPagesLimit(CFG.MAX_PAGES);
+    if (maxPages > 0 && state.pages.length >= maxPages) {
+      showToast(`最多只可加入 ${maxPages} 頁相片`);
       return;
     }
     if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function") {
@@ -1415,15 +1444,25 @@
     }
     const { jsPDF } = global.jspdf;
     const cfg = getActiveImageConfig();
-    const steps = getQualitySteps(cfg.quality, CFG.MIN_JPEG_QUALITY || 0.55);
-    const targetBytes = (CFG.TARGET_MAX_PDF_MB || 4) * 1024 * 1024;
-    const hardBytes = (CFG.HARD_MAX_PDF_MB || 8) * 1024 * 1024;
+    const plan = getCompressionPlan(
+      cfg.maxWidth,
+      cfg.quality,
+      CFG.MIN_JPEG_QUALITY || 0.55,
+      state.pages.length
+    );
+    const baseTargetMb = CFG.TARGET_MAX_PDF_MB || 5;
+    const effectiveTargetMb = Math.min(8.5, Math.max(baseTargetMb, state.pages.length * 0.35));
+    const targetBytes = Math.round(effectiveTargetMb * 1024 * 1024);
+    const hardMaxMb = CFG.HARD_MAX_PDF_MB || 16;
+    const hardBytes = hardMaxMb * 1024 * 1024;
 
     let finalBlob = null;
-    for (let s = 0; s < steps.length; s++) {
-      const q = steps[s];
+    for (let s = 0; s < plan.length; s++) {
+      const { maxWidth, quality } = plan[s];
       if (s > 0 && onProgress) {
-        onProgress(`1/2 檔案較大，正在自動壓縮（品質 ${Math.round(q * 100)}%）…`);
+        onProgress(
+          `1/2 頁數較多，正在自動優化體積（${maxWidth}px · 品質 ${Math.round(quality * 100)}%）…`
+        );
       }
       const doc = new jsPDF({
         orientation: "portrait",
@@ -1439,14 +1478,14 @@
 
       for (let i = 0; i < state.pages.length; i++) {
         if (i > 0) doc.addPage("a4", "portrait");
-        const entry = await renderProcessedPage(state.pages[i], state.filter, cfg.maxWidth, q);
-        const dataUrl = await blobToDataUrl(entry.blob);
+        const entry = await renderProcessedPage(state.pages[i], state.filter, maxWidth, quality);
+        const jpegBytes = new Uint8Array(await entry.blob.arrayBuffer());
         const ratio = Math.min(maxW / entry.width, maxH / entry.height);
         const drawW = entry.width * ratio;
         const drawH = entry.height * ratio;
         const x = (pageW - drawW) / 2;
         const y = (pageH - drawH) / 2;
-        doc.addImage(dataUrl, "JPEG", x, y, drawW, drawH, undefined, "FAST");
+        doc.addImage(jpegBytes, "JPEG", x, y, drawW, drawH, undefined, "FAST");
       }
 
       const blob = doc.output("blob");
@@ -1457,7 +1496,7 @@
     if (!finalBlob || finalBlob.size > hardBytes) {
       const sizeStr = finalBlob ? formatBytes(finalBlob.size) : "過大";
       throw new Error(
-        `合成後的 PDF 體積為 ${sizeStr}，超過上限 ${CFG.HARD_MAX_PDF_MB || 8} MB。請減少頁數或分開提交。`
+        `合成後的 PDF 體積為 ${sizeStr}，超過單檔上限 ${hardMaxMb} MB。建議切換為「清晰掃描」模式後再提交。`
       );
     }
     return finalBlob;
